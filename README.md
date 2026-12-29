@@ -104,8 +104,16 @@ See [workflow verification](docs/FAQ_AND_TICKET_TESTS.md) for API and browser ch
 3. Low-confidence or uncovered issue escalated to a human with context.
 
 ## Architecture
-Gradio UI → FastAPI backend → Agent layer (classifier + retriever + router +
-Qwen2.5 wrapper) → Knowledge base + ticket store.
+
+Both Gradio tabs call FastAPI. The agent checks the FAQ and uses local Qwen
+for eligible enquiries. FastAPI stores escalations and status changes in SQLite.
+
+## Project guides
+
+- [Use cases](docs/USE_CASES.md) and [five-minute demo](docs/DEMO_SCRIPT.md)
+- [System architecture](docs/ARCHITECTURE.md) and [AI decision rules](docs/AI_PIPELINE.md)
+- [Ticket API reference](docs/API_DOCUMENTATION.md)
+- [Test plan](docs/TEST_PLAN.md) and [defect log](docs/BUG_LOG.md)
 
 ## Limitations
 - Demo only: the API and dashboard have no login.

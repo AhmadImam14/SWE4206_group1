@@ -1,29 +1,51 @@
-# Demo Script — Qwen Support Agent (`swe4206_group1`)
+# Five-minute demo of the Qwen support agent
 
-**Presenter Goal:** Demonstrate the 3 core use cases (KB answering, complaint/request routing, and low-confidence/uncovered escalation) plus one known limitation in under 5 minutes.
+Show how a customer gets an FAQ answer, how a complaint reaches the right
+department and what happens when the knowledge base has no answer.
 
-**Pre-Demo Checklist**
-- Start API backend in Terminal 1: `uvicorn backend.main:app`
-- Start Gradio UI in Terminal 2: `python app/gradio_app.py`
-- Open the **Chat tab** and the **Dashboard / Ticket Store view** side by side (or in separate tabs).
-- Confirm `.env` is configured and `Qwen/Qwen2.5-1.5B-Instruct` is loaded.
+## Start the demo
 
----
+Follow the [setup instructions](../README.md#setup) first. Use the repository
+root and activate the same Python environment in both terminals. Keep the
+demo local and use fictional data. The chat and staff tabs have no login.
 
-## Live Demo Sequence
+1. Start Ollama. Run `ollama list` and check for `qwen2.5:3b`,
+   the local tag for **Qwen2.5-3B-Instruct**. See the [model card](MODEL_CARD.md)
+   if you need to import the model.
+2. In the first PowerShell terminal, start FastAPI with a fresh demo database.
+   Keep this terminal's database path if you restart the API.
 
-| Step | Message to Type | Expected Behavior | Talking Point for Presenter |
-|---|---|---|---|
-| **1. Standard Enquiry (KB Answer)** | `"What is your refund policy?"` | Agent retrieves context from the knowledge base and generates a direct answer using Qwen2.5-1.5B-Instruct. **No escalation banner.** | "First, a routine question. The retriever pulls from our company KB and Qwen answers directly without involving a human." |
-| **2. Second Enquiry (KB Answer)** | `"How long does standard shipping take?"` | Agent answers from the KB with clear, grounded details. | "Consistent answers from the knowledge base reduce repetitive Tier-1 ticket volume." |
-| **3. Complaint (Auto-Routed to Staff)** | `"I was charged twice for my order and I want this fixed immediately."` | Classifier flags this as a **complaint**. **Escalation banner appears** and a ticket is created/routed to the appropriate department (e.g., Billing). | "Notice the escalation banner. By policy, all complaints are routed to staff with full context—never left solely to the AI." |
-| **4. Technical Report (Auto-Routed)** | `"The checkout page crashes whenever I apply a promo code."` | Classifier flags this as a **report**, escalates, and logs a ticket in the store. | "Bug and incident reports are also escalated automatically so engineering/support can act fast." |
-| **5. Uncovered / Low-Confidence Issue** | `"Do you offer corporate bulk pricing for government agencies?"` | Not covered in KB / low confidence → agent triggers **escalation to a human** with conversation context. | "When the agent isn't confident or the topic isn't in the KB, it refuses to hallucinate and hands off to a human." |
-| **6. Dashboard Review** | *(No message — switch to Dashboard tab)* | Show the newly logged tickets from Steps 3, 4, and 5 with their classification and status. | "On the dashboard, staff can immediately see every escalated ticket created during our demo." |
+   ```powershell
+   $env:OLLAMA_MODEL = "qwen2.5:3b"
+   $env:TICKETS_DB = Join-Path $env:TEMP ("support-demo-" + [guid]::NewGuid() + ".db")
+   python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+   ```
 
----
+3. In the second terminal, run `python -m app.gradio_app`. Open the local URL
+   Gradio prints. The default API address is `http://127.0.0.1:8000`.
+4. Check that **Staff Dashboard** shows no open tickets. Switch to
+   **Customer Support** and send each message once.
 
-## Known Limitations to Mention (If Asked by Tutor)
-- **Demo only:** No authentication on the API or dashboard.
-- **Strict escalation rule:** Complaints, reports, and requests always go to staff.
-- **Language & keyword rules:** Keyword-based rules can miss unusual phrasings and currently support English only.
+## Live demo sequence
+
+| Step | Message to type | What to show |
+| --- | --- | --- |
+| 1. Refund policy | `What is your refund policy?` | Qwen returns the approved 14-day refund policy. No ticket is created. |
+| 2. Shipping | `How long does standard shipping take?` | The answer says 3 to 5 business days. The queue remains empty. |
+| 3. Billing complaint | `I was charged twice for my order and I want this fixed immediately.` | Chat confirms a Billing ticket. Point out the ID. Staff must review the charge. |
+| 4. Technical report | `The checkout page crashes whenever I apply a promo code.` | A second ticket reaches Technical Support with category `report`. |
+| 5. Uncovered enquiry | `Do you offer corporate bulk pricing for government agencies?` | No FAQ covers this question. General Support receives the third ticket. |
+
+Switch to **Staff Dashboard**. Show the three open tickets and match the
+Billing ID with the chat confirmation. Select its row, show the submitted
+message, choose **In progress** and click **Save status**. Two open tickets
+remain. Filter by **In progress** to find the Billing ticket again.
+
+## What to explain
+
+- The API saves the submitted message and ticket metadata. Earlier chat turns
+  stay in the Gradio session.
+- Complaints, reports and requests always go to staff. If Ollama is unavailable
+  or an answer differs from the approved FAQ, the agent also requests a handoff.
+- English keyword rules can miss unfamiliar phrasing. The [test plan](TEST_PLAN.md)
+  separates these rehearsed examples from an independent evaluation.
